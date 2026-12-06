@@ -2,17 +2,18 @@ import { ExpenseForm, type Expense } from "./expense-form";
 import { ExpenseRow } from "./expense-row";
 import { rs, today } from "@/lib/format";
 import { sql } from "@/lib/db";
+import { adToBs, BS_MONTHS } from "@/lib/bs";
 
 export default async function Expenses() {
   const data = await sql<Expense[]>`select * from expenses order by date desc, id desc limit 300`;
   const t = today();
 
-  const months = new Map<string, Expense[]>();
-  for (const e of data) {
-    const key = new Date(e.date + "T00:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    months.set(key, [...(months.get(key) ?? []), e]);
-  }
-
+const months = new Map<string, Expense[]>();
+for (const e of data) {
+  const b = adToBs(String(e.date));
+  const key = `${BS_MONTHS[b.bs_month - 1]} ${b.bs_year}`;
+  months.set(key, [...(months.get(key) ?? []), e]);
+}
   return (
     <div className="space-y-5">
       <h1 className="h1">Expenses</h1>

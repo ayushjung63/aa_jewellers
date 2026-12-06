@@ -5,6 +5,7 @@ import { createOrder, updateOrder } from "@/app/actions";
 import { CHANNELS, PAYMENTS, rs } from "@/lib/format";
 import { Thumb } from "../../inventory/product-list";
 import { bsLabel } from "@/lib/bs";
+import { NepaliDatePicker } from "@/components/nepali-date-picker";
 
 
 export type P = { id: number; name: string; sku: string | null; sell_price: number; stock_qty: number; image_url: string | null };
@@ -152,10 +153,16 @@ export function OrderForm({ products, customers, today, initial }: { products: P
       <Chips label="Payment" name="payment" options={PAYMENTS} selected={initial?.order.payment} />
 
       <section className="grid grid-cols-2 gap-3">
-        <div>
+        {/* <div>
   <label className="label" htmlFor="order_date">Date</label>
   <input className="input" id="order_date" name="order_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
   {date && <p className="mt-1 text-xs text-muted">{bsLabel(date)}</p>}
+</div> */}
+<div className="col-span-2">
+  <label className="label">Date (BS)</label>
+  <input type="hidden" name="order_date" value={date} />
+  <NepaliDatePicker value={date} onChange={setDate} />
+  <p className="mt-1 text-xs text-muted">{date}</p>
 </div>
         <div>
           <label className="label" htmlFor="discount">Discount (Rs)</label>

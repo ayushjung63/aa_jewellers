@@ -161,17 +161,16 @@ begin
     sub := sub + q * price;
   end loop;
 
-  update orders set
+   update orders set
     order_date    = (p_order->>'order_date')::date,
+    bs_year       = (p_order->>'bs_year')::smallint,
+    bs_month      = (p_order->>'bs_month')::smallint,
+    bs_day        = (p_order->>'bs_day')::smallint,
     customer_name = p_order->>'customer_name',
     phone         = p_order->>'phone',
     address       = p_order->>'address',
     channel       = p_order->>'channel',
     payment       = p_order->>'payment',
-    order_date    = (p_order->>'order_date')::date,
-    bs_year       = (p_order->>'bs_year')::smallint,
-    bs_month      = (p_order->>'bs_month')::smallint,
-    bs_day        = (p_order->>'bs_day')::smallint,
     discount      = coalesce(nullif(p_order->>'discount', '')::numeric, 0)
   where id = p_id;
 

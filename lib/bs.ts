@@ -30,4 +30,32 @@ export function bsMonthRange(iso: string) {
     from: fmt(start),
     to: fmt(next.toJsDate()),
   };
+  
+}
+
+export function bsToAd(y: number, m: number, d: number) {
+  return fmt(new NepaliDate(y, m - 1, d).toJsDate()); // m is 1-12
+}
+
+// Whole BS month as AD dates. `to` is the last day (inclusive).
+export function bsMonthBounds(y: number, m: number) {
+  const from = bsToAd(y, m, 1);
+  const next = m === 12 ? bsToAd(y + 1, 1, 1) : bsToAd(y, m + 1, 1);
+  const last = new Date(next + "T00:00:00");
+  last.setDate(last.getDate() - 1);
+  const days = Math.round((new Date(next + "T00:00:00").getTime() - new Date(from + "T00:00:00").getTime()) / 864e5);
+  return { from, to: fmt(last), days };
+}
+
+// AD "YYYY-MM-DD" → BS "YYYY-MM-DD" (used in URLs)
+export function bsIso(ad: string) {
+  const b = adToBs(ad);
+  return `${b.bs_year}-${String(b.bs_month).padStart(2, "0")}-${String(b.bs_day).padStart(2, "0")}`;
+}
+
+// BS "YYYY-MM-DD" → AD "YYYY-MM-DD", or undefined if it isn't a valid BS date
+export function bsIsoToAd(s: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return undefined;
+  try { return bsToAd(+m[1], +m[2], +m[3]); } catch { return undefined; }
 }
