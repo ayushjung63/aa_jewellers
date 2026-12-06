@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE, currentUser, token, type User } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { adToBs } from "@/lib/bs";
 
 export type State = { error?: string; ok?: string } | undefined;
 
@@ -139,7 +140,8 @@ export async function createOrder(
   const u = await me();
   if (!String(order.customer_name ?? "").trim()) return { error: "Customer name is required" };
   try {
-    const [{ id }] = await sql`select create_order(${sql.json(order)}, ${sql.json(items)}) as id`;
+    const payload = { ...order, ...adToBs(String(order.order_date)) };
+    const [{ id }] = await sql`select create_order(${sql.json(payload)}, ${sql.json(items)}) as id`;
     const [o] = await sql`
       select o.total, o.status, string_agg(i.qty || '× ' || p.name, ', ') as items
       from orders o join order_items i on i.order_id = o.id join products p on p.id = i.product_id
@@ -197,7 +199,8 @@ export async function updateOrder(
   if (!String(order.customer_name ?? "").trim()) return { error: "Customer name is required" };
   if (!items.length) return { error: "Add at least one item" };
   try {
-    await sql`select update_order(${id}, ${sql.json(order)}, ${sql.json(items)})`;
+const payload = { ...order, ...adToBs(String(order.order_date)) };
+await sql`select update_order(${id}, ${sql.json(payload)}, ${sql.json(items)})`;
     await log(u, `Edited order #${id} for ${order.customer_name}`);
   } catch (e) {
     return { error: pgError(e).message };

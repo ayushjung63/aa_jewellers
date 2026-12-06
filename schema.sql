@@ -24,7 +24,7 @@ create table if not exists orders (
   channel       text not null default 'Instagram'
                 check (channel in ('Instagram','Facebook','WhatsApp','TikTok','Website','Other')),
   status        text not null default 'Pending'
-                check (status in ('Pending','Delivered','Returned','Refused','Cancelled')),
+                check (status in ('Pending','Sent to Upaya','Delivered','Returned','Refused','Cancelled')),
   payment       text not null default 'COD' check (payment in ('Paid','COD','Unpaid')),
   discount      numeric(10,2) not null default 0 check (discount >= 0),
   total         numeric(10,2) not null default 0,
@@ -33,8 +33,8 @@ create table if not exists orders (
 -- 2026-10-11: Packed/Shipped folded into Pending. 2026-10-13: Refused + Cancelled added (void, like Returned).
 update orders set status = 'Pending' where status in ('Packed','Shipped');
 alter table orders drop constraint if exists orders_status_check;
-alter table orders add constraint orders_status_check check (status in ('Pending','Delivered','Returned','Refused','Cancelled'));
-create index if not exists orders_date on orders (order_date);
+alter table orders add constraint orders_status_check
+  check (status in ('Pending','Sent to Upaya','Delivered','Returned','Refused','Cancelled'));create index if not exists orders_date on orders (order_date);
 -- Customer lookups match on lower(name) + phone.
 create index if not exists orders_customer on orders (lower(customer_name), coalesce(phone, ''));
 
@@ -91,11 +91,13 @@ declare
 begin
   if jsonb_array_length(p_items) = 0 then raise exception 'Add at least one item'; end if;
 
-  insert into orders (order_date, customer_name, phone, address, channel, payment, status, discount)
-  values ((p_order->>'order_date')::date, p_order->>'customer_name', p_order->>'phone',
-          p_order->>'address', p_order->>'channel', p_order->>'payment',
-          coalesce(p_order->>'status', 'Pending'),
-          coalesce(nullif(p_order->>'discount', '')::numeric, 0))
+  insert into orders (order_date, bs_year, bs_month, bs_day, customer_name, phone, address, channel, payment, status, discount)
+  values ((p_order->>'order_date')::date,
+        (p_order->>'bs_year')::smallint, (p_order->>'bs_month')::smallint, (p_order->>'bs_day')::smallint,
+        p_order->>'customer_name', p_order->>'phone', p_order->>'address',
+        p_order->>'channel', p_order->>'payment',
+        coalesce(p_order->>'status', 'Pending'),
+        coalesce(nullif(p_order->>'discount', '')::numeric, 0))
   returning id into oid;
 
   for it in select * from jsonb_array_elements(p_items) loop
@@ -166,6 +168,10 @@ begin
     address       = p_order->>'address',
     channel       = p_order->>'channel',
     payment       = p_order->>'payment',
+    order_date    = (p_order->>'order_date')::date,
+    bs_year       = (p_order->>'bs_year')::smallint,
+    bs_month      = (p_order->>'bs_month')::smallint,
+    bs_day        = (p_order->>'bs_day')::smallint,
     discount      = coalesce(nullif(p_order->>'discount', '')::numeric, 0)
   where id = p_id;
 
@@ -216,3 +222,11 @@ create table if not exists activity (
   username text not null,
   action   text not null
 );
+
+
+alter table orders
+  add column if not exists bs_year  smallint,
+  add column if not exists bs_month smallint,
+  add column if not exists bs_day   smallint;
+
+create index if not exists orders_bs_idx on orders (bs_year, bs_month);

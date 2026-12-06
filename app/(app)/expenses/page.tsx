@@ -34,4 +34,5 @@ export default async function Expenses() {
       {!data.length && <p className="py-6 text-center text-sm text-muted">No expenses logged yet</p>}
     </div>
   );
+  
 }

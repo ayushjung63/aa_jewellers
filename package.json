@@ -12,6 +12,7 @@
     "user": "npm run migrate --silent && node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --env-file-if-exists=.env.local lib/user.mts"
   },
   "dependencies": {
+    "nepali-date-converter": "^3.4.2",
     "next": "16.4.0",
     "postgres": "^3.4.9",
     "react": "19.3.0",

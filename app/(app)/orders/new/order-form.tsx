@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { createOrder, updateOrder } from "@/app/actions";
 import { CHANNELS, PAYMENTS, rs } from "@/lib/format";
 import { Thumb } from "../../inventory/product-list";
+import { bsLabel } from "@/lib/bs";
+
 
 export type P = { id: number; name: string; sku: string | null; sell_price: number; stock_qty: number; image_url: string | null };
 
@@ -20,6 +22,7 @@ export type Initial = {
 };
 
 export function OrderForm({ products, customers, today, initial }: { products: P[]; customers: Customer[]; today: string; initial?: Initial }) {
+  const [date, setDate] = useState(initial ? String(initial.order.order_date).slice(0, 10) : today);
   const [cart, setCart] = useState<Record<number, number>>(initial?.items ?? {});
   const [q, setQ] = useState("");
   const [discount, setDiscount] = useState(Number(initial?.order.discount ?? 0));
@@ -150,9 +153,10 @@ export function OrderForm({ products, customers, today, initial }: { products: P
 
       <section className="grid grid-cols-2 gap-3">
         <div>
-          <label className="label" htmlFor="order_date">Date</label>
-          <input className="input" id="order_date" name="order_date" type="date" defaultValue={initial ? String(initial.order.order_date).slice(0, 10) : today} required />
-        </div>
+  <label className="label" htmlFor="order_date">Date</label>
+  <input className="input" id="order_date" name="order_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+  {date && <p className="mt-1 text-xs text-muted">{bsLabel(date)}</p>}
+</div>
         <div>
           <label className="label" htmlFor="discount">Discount (Rs)</label>
           <input className="input num" id="discount" name="discount" type="number" inputMode="decimal" min={0} step="any" value={discount || ""} onChange={(e) => setDiscount(Number(e.target.value))} />
